@@ -7,7 +7,6 @@
 
 
 
-// Ek jagah se sab models import karne ke liye
 module.exports = {
   // ---------- base ----------
   User: require('./base/user.model'),

@@ -1,0 +1,1193 @@
+{
+  "info": {
+    "name": "The Inside World News - Backend API",
+    "description": "Complete Postman collection for all currently mounted APIs in theinsideworldnewsbackend (Health & Monitor, Auth, Custom API, Users, Sessions, Activity Logs). All protected routes use Bearer {{accessToken}}.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "rootUrl",
+      "value": "http://localhost:5000",
+      "type": "string"
+    },
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refreshToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "deviceId",
+      "value": "device-001",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sessionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "activityLogId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "monitorKey",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health & Monitor",
+      "item": [
+        {
+          "name": "Service Info",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{rootUrl}}/",
+              "host": [
+                "{{rootUrl}}"
+              ],
+              "path": []
+            },
+            "description": "Returns service name, version, and current environment.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Returns { status: \"ok\", uptime }.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Server Monitor Stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{rootUrl}}/monitor/stats?key={{monitorKey}}",
+              "host": [
+                "{{rootUrl}}"
+              ],
+              "path": [
+                "monitor",
+                "stats"
+              ],
+              "query": [
+                {
+                  "key": "key",
+                  "value": "{{monitorKey}}",
+                  "description": "Required if MONITOR_KEY env var is set (or pass x-monitor-key header). Open in development when unset."
+                }
+              ]
+            },
+            "description": "Returns live CPU, RAM, Node heap, disk, event loop lag, and uptime stats as JSON.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Authenticates using email or mobile (identifier), password, and deviceId. Optional: deviceName, platform (ios | android | web | other). Rate-limited (10 requests / 15 min). Auto-saves accessToken, refreshToken, sessionId, and userId.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"john.doe@example.com\",\n  \"password\": \"StrongPass@123\",\n  \"deviceId\": \"{{deviceId}}\",\n  \"deviceName\": \"Chrome on macOS\",\n  \"platform\": \"web\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.success && res.data) {",
+                  "  if (res.data.accessToken) pm.collectionVariables.set(\"accessToken\", res.data.accessToken);",
+                  "  if (res.data.refreshToken) pm.collectionVariables.set(\"refreshToken\", res.data.refreshToken);",
+                  "  if (res.data.sessionId) pm.collectionVariables.set(\"sessionId\", res.data.sessionId);",
+                  "  if (res.data.user && res.data.user.id) pm.collectionVariables.set(\"userId\", res.data.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "refresh"
+              ]
+            },
+            "description": "Rotates the refresh token and returns a new accessToken + refreshToken pair. Reusing a previous rotated token revokes all sessions for that user. Auto-updates accessToken and refreshToken.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\",\n  \"deviceId\": \"{{deviceId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.success && res.data) {",
+                  "  if (res.data.accessToken) pm.collectionVariables.set(\"accessToken\", res.data.accessToken);",
+                  "  if (res.data.refreshToken) pm.collectionVariables.set(\"refreshToken\", res.data.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout (Current Device)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "Revokes the session for the given deviceId (defaults to the current token deviceId).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deviceId\": \"{{deviceId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Logout Specific Device",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout-device",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout-device"
+              ]
+            },
+            "description": "Revokes a specific session owned by the authenticated user.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessionId\": \"{{sessionId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Logout All Devices",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout-all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout-all"
+              ]
+            },
+            "description": "Revokes all active sessions for the authenticated user."
+          },
+          "response": []
+        },
+        {
+          "name": "List My Active Sessions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "sessions"
+              ]
+            },
+            "description": "Lists all non-revoked sessions for the authenticated user, sorted by lastUsedAt desc, with isCurrent flag."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Custom API",
+      "item": [
+        {
+          "name": "Clean Tables",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/custom-api/cleanTables",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "custom-api",
+                "cleanTables"
+              ]
+            },
+            "description": "Deletes all documents from the specified MongoDB collections (keeps the collections). CAUTION: destructive operation.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tables\": [\n    \"activity_logs\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "Create User (Public)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Public endpoint (auth: { create: false }). Required: name. Optional: userType (ROOT | USER), email, mobile, password (hashed to passwordHash by controller), devices (platform: ANDROID | IOS | WEB).",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userType\": \"USER\",\n  \"name\": \"John Doe\",\n  \"email\": \"john.doe@example.com\",\n  \"mobile\": \"9876543210\",\n  \"password\": \"StrongPass@123\",\n  \"devices\": [\n    {\n      \"deviceId\": \"device-001\",\n      \"platform\": \"ANDROID\",\n      \"fcmToken\": \"sample-fcm-token\",\n      \"appVersion\": \"1.0.0\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Query Users",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/query",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "query"
+              ]
+            },
+            "description": "Paginated aggregation query via AggregateQueryBuilder. Searchable fields: name, email (from userController). passwordHash is excluded (select: false).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"filter\": {\n    \"userType\": \"USER\",\n    \"isActive\": true,\n    \"isDeleted\": false\n  },\n  \"search\": \"\",\n  \"sort\": \"-createdAt\",\n  \"fields\": \"\",\n  \"populate\": [],\n  \"page\": 1,\n  \"limit\": 20,\n  \"withCount\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Search User By Email",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/search-by-email?email=john.doe@example.com",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "search-by-email"
+              ],
+              "query": [
+                {
+                  "key": "email",
+                  "value": "john.doe@example.com"
+                }
+              ]
+            },
+            "description": "Custom route to fetch a single user by email (case-insensitive via toLowerCase()). Returns 400 if email query param is missing."
+          },
+          "response": []
+        },
+        {
+          "name": "Get User By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{userId}}"
+                }
+              ]
+            },
+            "description": "Fetches a single document from /users by MongoDB ObjectId."
+          },
+          "response": []
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{userId}}"
+                }
+              ]
+            },
+            "description": "Updates a user by ID. Email is lowercased; password is hashed to passwordHash. Send { \"isDeleted\": true } to soft-delete or { \"isDeleted\": false } to restore (via auditPlugin).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"John Updated\",\n  \"email\": \"john.updated@example.com\",\n  \"mobile\": \"9876543211\",\n  \"password\": \"NewStrongPass@123\",\n  \"isActive\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete User",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{userId}}"
+                }
+              ]
+            },
+            "description": "Hard-deletes a document from /users by MongoDB ObjectId (findByIdAndDelete)."
+          },
+          "response": []
+        },
+        {
+          "name": "Bulk Create Users",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/bulk",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "bulk"
+              ]
+            },
+            "description": "Creates multiple documents via insertMany({ ordered: false }). Accepts either { \"items\": [...] } or a top-level JSON array.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"userType\": \"USER\",\n      \"name\": \"Alice Smith\",\n      \"email\": \"alice@example.com\",\n      \"mobile\": \"9876543201\",\n      \"password\": \"StrongPass@123\"\n    },\n    {\n      \"userType\": \"USER\",\n      \"name\": \"Bob Smith\",\n      \"email\": \"bob@example.com\",\n      \"mobile\": \"9876543202\",\n      \"password\": \"StrongPass@123\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Bulk Update Users",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/bulk",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "bulk"
+              ]
+            },
+            "description": "Executes Mongoose bulkWrite. Each operation accepts type (default: updateMany, or updateOne), filter, update, and upsert (default: false).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operations\": [\n    {\n      \"type\": \"updateOne\",\n      \"filter\": {\n        \"email\": \"alice@example.com\"\n      },\n      \"update\": {\n        \"$set\": {\n          \"isActive\": false\n        }\n      },\n      \"upsert\": false\n    },\n    {\n      \"type\": \"updateMany\",\n      \"filter\": {\n        \"userType\": \"USER\",\n        \"isDeleted\": true\n      },\n      \"update\": {\n        \"$set\": {\n          \"isActive\": false\n        }\n      },\n      \"upsert\": false\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Bulk Delete Users",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/bulk",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "bulk"
+              ]
+            },
+            "description": "Hard-deletes multiple documents matching req.body.filter via deleteMany.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"filter\": {\n    \"email\": {\n      \"$in\": [\n        \"alice@example.com\",\n        \"bob@example.com\"\n      ]\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Sessions",
+      "item": [
+        {
+          "name": "Create Session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions"
+              ]
+            },
+            "description": "Required: userId, deviceId, refreshTokenHash, refreshTokenExpiresAt. Unique index on (userId, deviceId). TTL auto-deletes expired sessions. platform enum (lowercase): ios | android | web | other.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"deviceId\": \"device-002\",\n  \"deviceName\": \"iPhone 15 Pro\",\n  \"platform\": \"ios\",\n  \"ip\": \"127.0.0.1\",\n  \"userAgent\": \"PostmanRuntime/7.39.0\",\n  \"refreshTokenHash\": \"replace-with-sha256-hash\",\n  \"refreshTokenExpiresAt\": \"2027-01-18T00:00:00.000Z\",\n  \"revoked\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Query Sessions",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/query",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "query"
+              ]
+            },
+            "description": "Paginated aggregation query on sessions. No searchableFields configured. Supports populate: [{ \"path\": \"userId\", \"select\": \"name email\" }].",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"filter\": {\n    \"userId\": \"{{userId}}\",\n    \"revoked\": false,\n    \"isDeleted\": false\n  },\n  \"sort\": \"-lastUsedAt\",\n  \"fields\": \"\",\n  \"populate\": [\n    {\n      \"path\": \"userId\",\n      \"select\": \"name email\"\n    }\n  ],\n  \"page\": 1,\n  \"limit\": 20,\n  \"withCount\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Session By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{sessionId}}"
+                }
+              ]
+            },
+            "description": "Fetches a single document from /sessions by MongoDB ObjectId."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Session",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{sessionId}}"
+                }
+              ]
+            },
+            "description": "Updates a document by ID. Send { \"isDeleted\": true } to soft-delete or { \"isDeleted\": false } to restore (via auditPlugin).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deviceName\": \"iPhone 15 Pro (Renamed)\",\n  \"revoked\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Session",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{sessionId}}"
+                }
+              ]
+            },
+            "description": "Hard-deletes a document from /sessions by MongoDB ObjectId (findByIdAndDelete)."
+          },
+          "response": []
+        },
+        {
+          "name": "Bulk Create Sessions",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/bulk",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "bulk"
+              ]
+            },
+            "description": "Creates multiple documents via insertMany({ ordered: false }). Accepts either { \"items\": [...] } or a top-level JSON array.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"userId\": \"{{userId}}\",\n      \"deviceId\": \"bulk-device-001\",\n      \"deviceName\": \"Device 1\",\n      \"platform\": \"android\",\n      \"refreshTokenHash\": \"replace-with-sha256-hash-1\",\n      \"refreshTokenExpiresAt\": \"2027-01-18T00:00:00.000Z\"\n    },\n    {\n      \"userId\": \"{{userId}}\",\n      \"deviceId\": \"bulk-device-002\",\n      \"deviceName\": \"Device 2\",\n      \"platform\": \"web\",\n      \"refreshTokenHash\": \"replace-with-sha256-hash-2\",\n      \"refreshTokenExpiresAt\": \"2027-01-18T00:00:00.000Z\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Bulk Update Sessions",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/bulk",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "bulk"
+              ]
+            },
+            "description": "Executes Mongoose bulkWrite. Each operation accepts type (default: updateMany, or updateOne), filter, update, and upsert (default: false).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operations\": [\n    {\n      \"type\": \"updateMany\",\n      \"filter\": {\n        \"userId\": \"{{userId}}\",\n        \"deviceId\": {\n          \"$in\": [\n            \"bulk-device-001\",\n            \"bulk-device-002\"\n          ]\n        }\n      },\n      \"update\": {\n        \"$set\": {\n          \"revoked\": true\n        }\n      },\n      \"upsert\": false\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Bulk Delete Sessions",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/bulk",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "bulk"
+              ]
+            },
+            "description": "Hard-deletes multiple documents matching req.body.filter via deleteMany.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"filter\": {\n    \"deviceId\": {\n      \"$in\": [\n        \"bulk-device-001\",\n        \"bulk-device-002\"\n      ]\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Activity Logs",
+      "item": [
+        {
+          "name": "Create Activity Log",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/activity-logs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "activity-logs"
+              ]
+            },
+            "description": "Required: entityType, entityId, action (CREATE | UPDATE | DELETE | RESTORE). Optional: entityLabel, changes ([{ field, oldValue, newValue }]), performedBy, performedAt, meta. Note: auditPlugin is NOT attached to ActivityLog.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"entityType\": \"User\",\n  \"entityId\": \"{{userId}}\",\n  \"entityLabel\": \"John Doe\",\n  \"action\": \"UPDATE\",\n  \"changes\": [\n    {\n      \"field\": \"name\",\n      \"oldValue\": \"John Doe\",\n      \"newValue\": \"John Updated\"\n    }\n  ],\n  \"performedBy\": \"{{userId}}\",\n  \"meta\": {\n    \"source\": \"postman\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Query Activity Logs",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/activity-logs/query",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "activity-logs",
+                "query"
+              ]
+            },
+            "description": "Paginated aggregation query on activity_logs. No searchableFields configured. Supports populate: [{ \"path\": \"performedBy\", \"select\": \"name email\" }].",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"filter\": {\n    \"entityType\": \"User\",\n    \"action\": \"UPDATE\"\n  },\n  \"sort\": \"-performedAt\",\n  \"fields\": \"\",\n  \"populate\": [\n    {\n      \"path\": \"performedBy\",\n      \"select\": \"name email\"\n    }\n  ],\n  \"page\": 1,\n  \"limit\": 20,\n  \"withCount\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Activity Log By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/activity-logs/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "activity-logs",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{activityLogId}}"
+                }
+              ]
+            },
+            "description": "Fetches a single document from /activity-logs by MongoDB ObjectId."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Activity Log",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/activity-logs/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "activity-logs",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{activityLogId}}"
+                }
+              ]
+            },
+            "description": "Updates a document by ID.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"entityLabel\": \"John Updated\",\n  \"meta\": {\n    \"source\": \"postman\",\n    \"note\": \"updated label\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Activity Log",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/activity-logs/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "activity-logs",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "{{activityLogId}}"
+                }
+              ]
+            },
+            "description": "Hard-deletes a document from /activity-logs by MongoDB ObjectId (findByIdAndDelete)."
+          },
+          "response": []
+        },
+        {
+          "name": "Bulk Create Activity Logs",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/activity-logs/bulk",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "activity-logs",
+                "bulk"
+              ]
+            },
+            "description": "Creates multiple documents via insertMany({ ordered: false }). Accepts either { \"items\": [...] } or a top-level JSON array.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"entityType\": \"User\",\n      \"entityId\": \"{{userId}}\",\n      \"entityLabel\": \"John Doe\",\n      \"action\": \"CREATE\",\n      \"performedBy\": \"{{userId}}\"\n    },\n    {\n      \"entityType\": \"User\",\n      \"entityId\": \"{{userId}}\",\n      \"entityLabel\": \"John Doe\",\n      \"action\": \"UPDATE\",\n      \"performedBy\": \"{{userId}}\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Bulk Update Activity Logs",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/activity-logs/bulk",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "activity-logs",
+                "bulk"
+              ]
+            },
+            "description": "Executes Mongoose bulkWrite. Each operation accepts type (default: updateMany, or updateOne), filter, update, and upsert (default: false).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operations\": [\n    {\n      \"type\": \"updateMany\",\n      \"filter\": {\n        \"entityType\": \"User\",\n        \"entityId\": \"{{userId}}\"\n      },\n      \"update\": {\n        \"$set\": {\n          \"meta\": {\n            \"reviewed\": true\n          }\n        }\n      },\n      \"upsert\": false\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Bulk Delete Activity Logs",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/activity-logs/bulk",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "activity-logs",
+                "bulk"
+              ]
+            },
+            "description": "Hard-deletes multiple documents matching req.body.filter via deleteMany.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"filter\": {\n    \"entityType\": \"User\",\n    \"entityId\": \"{{userId}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

@@ -77,7 +77,7 @@ function createResource({
     const router = express.Router();
 
     const noop = (req, res, next) => next();
- 
+
     const isAuthEnabled = (routeKey) => {
         if (typeof auth === 'boolean') return auth;
         if (auth && typeof auth === 'object') {
@@ -117,4 +117,4 @@ function createResource({
 }
 
 module.exports = createResource;
- 
+

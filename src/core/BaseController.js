@@ -41,13 +41,13 @@ class BaseController {
     this.remove = asyncHandler(this.remove.bind(this));
     this.removeMany = asyncHandler(this.removeMany.bind(this));
   }
- 
+
   // ---- Hooks: no-op by default, module override karega jo chahiye ----
   async beforeCreate(data) { return data; }
-  async afterCreate(doc) { return doc; } 
+  async afterCreate(doc) { return doc; }
   async beforeUpdate(id, data) { return data; }
   async afterUpdate(doc) { return doc; }
-  async beforeDelete(id) { return id; } 
+  async beforeDelete(id) { return id; }
   async afterDelete(doc) { return doc; }
 
   // =========================================================
