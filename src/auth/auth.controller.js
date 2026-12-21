@@ -119,7 +119,7 @@ async function login(req, res) {
       accessToken,
       refreshToken: refreshTokenRaw,
       expiresIn: 15 * 60, // seconds, matches ACCESS_TOKEN_TTL — adjust if you change TTL
-      user: { id: user._id, email: user.email, name: user.name },
+      user: { id: user._id, email: user.email, name: user.name, userType: user.userType },
       sessionId: session._id,
       ...(autoLoggedOutDevice && { autoLoggedOutDevice }),
     },

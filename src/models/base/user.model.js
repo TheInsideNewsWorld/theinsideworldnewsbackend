@@ -4,7 +4,7 @@ const { Schema } = mongoose;
 const {
   USER_TYPE,
   PLATFORM,
-} = require('../../const/enums');
+} = require('../../const/enums'); 
 const auditPlugin = require('../../plugins/auditPlugin');
 
 // Device sub-document schema (for push notifications & multi-device tracking)
