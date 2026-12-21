@@ -75,8 +75,9 @@ app.use(env.apiPrefix, limiter);
 // ---- Health check ---- 
 app.get('/', (req, res) =>
   res.status(200).json({
-    service: 'THE INSIDE WORD NEWS BE, 2',
+    service: 'THE INSIDE WORD NEWS BE',
     version: 'v1',
+    msg: "22Dec, v0.0.1",
     environment: env.nodeEnv,
   })
 );
